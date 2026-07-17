@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Планувальник часу події</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600&family=Inter:wght@400;500;600&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --green: #2D6A4F; --pale: #F0FAF4; --light: #B7E4C7;
+    --ink: #1A1A1A; --muted: #6B7280; --line: #E5E7EB; --bg: #F7F9F7;
+    --amber: #F59E0B; --amber-pale: #FFFBEB; --red: #DC2626; --red-pale: #FEF2F2;
+  }
+  body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; }
+
+  .header { background: var(--green); color: white; padding: 28px 24px 24px; text-align: center; }
+  .header-label { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; opacity: .7; margin-bottom: 8px; }
+  .header-title { font-family: 'Unbounded', sans-serif; font-size: 20px; font-weight: 600; margin-bottom: 6px; }
+  .header-sub { font-size: 13px; opacity: .8; }
+
+  .main { padding: 24px; max-width: 560px; margin: 0 auto; }
+
+  /* INPUTS */
+  .inputs-card { background: white; border-radius: 16px; padding: 22px; box-shadow: 0 1px 6px rgba(0,0,0,.07); margin-bottom: 20px; }
+  .inputs-title { font-size: 14px; font-weight: 600; color: var(--ink); margin-bottom: 16px; }
+
+  .row { display: flex; gap: 12px; margin-bottom: 16px; }
+  .field-group { flex: 1; }
+  .field-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin-bottom: 6px; display: block; }
+  .field-input { width: 100%; border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 14px; font-family: 'Inter', sans-serif; font-size: 15px; font-weight: 600; color: var(--ink); outline: none; background: white; text-align: center; }
+  .field-input:focus { border-color: var(--green); }
+
+  .slider-row { margin-bottom: 16px; }
+  .slider-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .slider-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; }
+  .slider-val { font-size: 14px; font-weight: 700; color: var(--green); }
+  input[type=range] { width: 100%; -webkit-appearance: none; height: 4px; border-radius: 2px; background: var(--line); outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--green); cursor: pointer; }
+
+  .start-input { width: 100%; border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 14px; font-family: 'Inter', sans-serif; font-size: 14px; color: var(--ink); outline: none; background: white; }
+  .start-input:focus { border-color: var(--green); }
+
+  /* WARNING */
+  .warning { background: var(--red-pale); border-radius: 12px; padding: 12px 16px; font-size: 13px; color: var(--red); display: none; margin-bottom: 16px; line-height: 1.5; }
+  .warning.show { display: block; }
+
+  /* RESULT */
+  .result { display: none; }
+  .result.show { display: block; }
+
+  .total-bar { background: var(--green); color: white; border-radius: 14px; padding: 16px 20px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
+  .total-label { font-size: 13px; opacity: .8; }
+  .total-time { font-family: 'Unbounded', sans-serif; font-size: 22px; font-weight: 600; }
+  .total-end { font-size: 13px; opacity: .8; text-align: right; }
+  .total-end-time { font-family: 'Unbounded', sans-serif; font-size: 18px; font-weight: 600; }
+
+  .timeline { background: white; border-radius: 16px; overflow: hidden; box-shadow: 0 1px 6px rgba(0,0,0,.07); margin-bottom: 16px; }
+  .tl-item { display: flex; align-items: stretch; border-bottom: 1px solid var(--line); }
+  .tl-item:last-child { border-bottom: none; }
+  .tl-time { width: 80px; flex-shrink: 0; padding: 14px 12px; display: flex; flex-direction: column; justify-content: center; border-right: 1px solid var(--line); }
+  .tl-clock { font-family: 'Unbounded', sans-serif; font-size: 13px; font-weight: 600; color: var(--green); }
+  .tl-dur { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .tl-bar { width: 4px; flex-shrink: 0; }
+  .tl-content { flex: 1; padding: 14px 16px; }
+  .tl-block { font-size: 14px; font-weight: 600; color: var(--ink); margin-bottom: 3px; }
+  .tl-hint { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+  .student-breakdown { background: var(--pale); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; }
+  .sb-title { font-size: 12px; font-weight: 600; color: var(--green); text-transform: uppercase; letter-spacing: .07em; margin-bottom: 10px; }
+  .sb-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink); padding: 4px 0; border-bottom: 1px solid var(--light); }
+  .sb-row:last-child { border-bottom: none; }
+  .sb-val { font-weight: 600; color: var(--green); }
+
+  .copy-btn { width: 100%; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; padding: 13px; border-radius: 12px; border: none; background: var(--pale); color: var(--green); cursor: pointer; transition: all .15s; }
+  .copy-btn:hover { background: var(--light); }
+  .copy-btn.copied { background: var(--green); color: white; }
+
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--green); color: white; font-size: 13px; font-weight: 500; padding: 10px 20px; border-radius: 20px; opacity: 0; transition: all .2s; pointer-events: none; z-index: 100; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .colors { display: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-label">GoITeens · Інструмент для події</div>
+  <div class="header-title">Планувальник часу</div>
+  <div class="header-sub">Порахуй скільки часу потрібно на подію</div>
+</div>
+
+<div class="main">
+
+  <div class="inputs-card">
+    <div class="inputs-title">Параметри події</div>
+
+    <div class="row">
+      <div class="field-group">
+        <label class="field-label">Учнів у групі</label>
+        <input class="field-input" type="number" id="students" value="10" min="1" max="20" oninput="calc()">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Хвилин на учня</label>
+        <input class="field-input" type="number" id="perStudent" value="4" min="2" max="10" oninput="calc()">
+      </div>
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-top">
+        <span class="slider-label">Пауза після виступу (батьки пишуть в чат)</span>
+        <span class="slider-val" id="pauseVal">1 хв</span>
+      </div>
+      <input type="range" id="pauseSlider" min="0" max="3" value="1" step="1" oninput="document.getElementById('pauseVal').textContent=this.value+' хв'; calc()">
+    </div>
+
+    <div class="row">
+      <div class="field-group">
+        <label class="field-label">Час початку</label>
+        <input class="start-input" type="time" id="startTime" value="17:00" oninput="calc()">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Рефлексія після</label>
+        <select class="start-input" id="reflection" onchange="calc()" style="cursor:pointer;">
+          <option value="0">Без рефлексії</option>
+          <option value="5" selected>5 хвилин</option>
+          <option value="10">10 хвилин</option>
+        </select>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="warning" id="warning"></div>
+
+  <div class="result" id="result">
+
+    <div class="total-bar">
+      <div>
+        <div class="total-label">Загальна тривалість</div>
+        <div class="total-time" id="totalTime"></div>
+      </div>
+      <div>
+        <div class="total-end">Кінець о</div>
+        <div class="total-end-time" id="endTime"></div>
+      </div>
+    </div>
+
+    <div class="timeline" id="timeline"></div>
+
+    <div class="student-breakdown" id="breakdown"></div>
+
+    <button class="copy-btn" id="copyBtn" onclick="copyPlan()">Скопіювати розклад</button>
+
+  </div>
+
+</div>
+
+<div class="toast" id="toast">Скопійовано!</div>
+
+<script>
+const BLOCK_COLORS = ['#2D6A4F','#3D8B6B','#4A9E7A','#2D6A4F','#1B4D3E','#2D6A4F'];
+
+const BLOCKS = [
+  { key: 'open', label: 'Відкриття події', hint: 'Привітання, налаштування батьків, розминка в чаті', fixed: 8, color: '#2D6A4F' },
+  { key: 'students', label: 'Виступи учнів', hint: 'Демонстрація робіт + пауза після кожного виступу', dynamic: true, color: '#059669' },
+  { key: 'summary', label: 'Підсумки та прогрес', hint: 'Що пройдено, апеляція до початку курсу', fixed: 8, color: '#0284C7' },
+  { key: 'bridge', label: 'Місток до наступного модуля', hint: 'Інтрига без деталей — збережіть мотивацію', fixed: 5, color: '#7C3AED' },
+  { key: 'reflection', label: 'Рефлексія', hint: 'Версія 1.0→2.0, Очима глядача або Демо-команда', dynamic: 'reflection', color: '#D97706' },
+  { key: 'close', label: 'Закриття події', hint: 'Фінальне слово, запитання в чат', fixed: 5, color: '#DC2626' },
+];
+
+function addMinutes(time, mins) {
+  const [h, m] = time.split(':').map(Number);
+  const total = h * 60 + m + mins;
+  const nh = Math.floor(total / 60) % 24;
+  const nm = total % 60;
+  return `${String(nh).padStart(2,'0')}:${String(nm).padStart(2,'0')}`;
+}
+
+function calc() {
+  const students = parseInt(document.getElementById('students').value) || 0;
+  const perStudent = parseInt(document.getElementById('perStudent').value) || 0;
+  const pause = parseInt(document.getElementById('pauseSlider').value) || 0;
+  const startTime = document.getElementById('startTime').value || '17:00';
+  const reflectionMin = parseInt(document.getElementById('reflection').value) || 0;
+
+  const studentBlock = students * (perStudent + pause);
+  const total = 8 + studentBlock + 8 + 5 + reflectionMin + 5;
+
+  const warning = document.getElementById('warning');
+  if (total > 90) {
+    warning.textContent = `⚠️ Загальний час ${total} хв — це більше ніж 90 хвилин. Спробуйте скоротити час на учня або зменшити паузу між виступами.`;
+    warning.classList.add('show');
+  } else if (total > 75) {
+    warning.textContent = `💡 Загальний час ${total} хв — трохи більше години. Слідкуйте за темпом під час виступів.`;
+    warning.classList.add('show');
+  } else {
+    warning.classList.remove('show');
+  }
+
+  document.getElementById('result').classList.add('show');
+  document.getElementById('totalTime').textContent = `${total} хв`;
+  document.getElementById('endTime').textContent = addMinutes(startTime, total);
+
+  let current = startTime;
+  const tl = document.getElementById('timeline');
+  tl.innerHTML = BLOCKS.map(block => {
+    let dur;
+    if (block.dynamic === true) dur = studentBlock;
+    else if (block.dynamic === 'reflection') dur = reflectionMin;
+    else dur = block.fixed;
+
+    if (dur === 0) return '';
+
+    const clockStr = current;
+    current = addMinutes(current, dur);
+
+    return `
+      <div class="tl-item">
+        <div class="tl-time">
+          <div class="tl-clock">${clockStr}</div>
+          <div class="tl-dur">${dur} хв</div>
+        </div>
+        <div class="tl-bar" style="background:${block.color}"></div>
+        <div class="tl-content">
+          <div class="tl-block">${block.label}</div>
+          <div class="tl-hint">${block.key === 'students' ? `${students} учнів × ${perStudent} хв + ${pause} хв пауза` : block.hint}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('breakdown').innerHTML = `
+    <div class="sb-title">Деталі виступів</div>
+    <div class="sb-row"><span>Учнів</span><span class="sb-val">${students}</span></div>
+    <div class="sb-row"><span>Час на виступ</span><span class="sb-val">${perStudent} хв</span></div>
+    <div class="sb-row"><span>Пауза (батьки пишуть)</span><span class="sb-val">${pause} хв</span></div>
+    <div class="sb-row"><span>Усього на виступи</span><span class="sb-val">${studentBlock} хв</span></div>
+  `;
+
+  document.getElementById('copyBtn').textContent = 'Скопіювати розклад';
+  document.getElementById('copyBtn').classList.remove('copied');
+}
+
+function copyPlan() {
+  const students = parseInt(document.getElementById('students').value) || 0;
+  const perStudent = parseInt(document.getElementById('perStudent').value) || 0;
+  const pause = parseInt(document.getElementById('pauseSlider').value) || 0;
+  const startTime = document.getElementById('startTime').value || '17:00';
+  const reflectionMin = parseInt(document.getElementById('reflection').value) || 0;
+  const studentBlock = students * (perStudent + pause);
+  const total = 8 + studentBlock + 8 + 5 + reflectionMin + 5;
+
+  let current = startTime;
+  let lines = [`Розклад події · початок ${startTime}\n`];
+
+  BLOCKS.forEach(block => {
+    let dur;
+    if (block.dynamic === true) dur = studentBlock;
+    else if (block.dynamic === 'reflection') dur = reflectionMin;
+    else dur = block.fixed;
+    if (dur === 0) return;
+    const clockStr = current;
+    current = addMinutes(current, dur);
+    lines.push(`${clockStr} · ${block.label} · ${dur} хв`);
+  });
+
+  lines.push(`\nЗагалом: ${total} хв · кінець о ${addMinutes(startTime, total)}`);
+
+  navigator.clipboard.writeText(lines.join('\n')).then(() => {
+    document.getElementById('copyBtn').textContent = 'Скопійовано!';
+    document.getElementById('copyBtn').classList.add('copied');
+    const toast = document.getElementById('toast');
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2000);
+  });
+}
+
+calc();
+</script>
+</body>
+</html>
